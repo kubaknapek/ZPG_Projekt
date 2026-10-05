@@ -1,0 +1,25 @@
+1. Splněno - Posun, změna měřítka a rotace jsou počítány rovnicemi ve vertex
+   shaderu (basic.vert). Třída Transformation drží posun, scale
+   a rotaci (kolem os X, Y, Z) a ty se posílají do shaderu jako uniformní
+   proměnné translation, scaling a rotation.
+
+2. Splněno - Třída ShaderProgram má přetížené metody setUniform pro int,
+   float a vec3. Pomocná metoda getUniformLocation kontroluje existenci
+   proměnné v shader programu (hodnota -1) a vypíše varování.
+
+3. Splněno - Třída Scene ukládá objekty scény. Application drží vektor scén
+   a přepíná mezi nimi numerickými klávesami 1 až 9.
+
+4. Splněno - Testovací scény: 1) trojúhelník, 2) kulička, 3) les, 4) login.
+
+5. Splněno - Scéna 5 obsahuje les s 12 stromy, 12 keři, sluncem a zemí.
+   Polohy a velikosti stromů a keřů jsou náhodné.
+
+6. Splněno - Funkce main vytvoří objekt Application a volá initialization(),
+   createShaders(), createModels() a run(), podle přednášky.
+
+7. Splněno - 3D model s loginem byl vytvořen v Blenderu, exportován do OBJ
+   a převeden na hlavičkový soubor. Zobrazuje se samostatně ve scéně 4
+   a jako podpis v levém horním rohu ostatních scén.
+
+8. Splněno- Třídní diagram je přiložen jako KNA0060_8.png.
