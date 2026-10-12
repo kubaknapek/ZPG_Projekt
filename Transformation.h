@@ -1,21 +1,9 @@
 #pragma once
-#include <glm/vec3.hpp>
+#include <glm/mat4x4.hpp>
 
-class Transformation
+class  Transformation
 {
 public:
-	Transformation();
-
-	void translate(const glm::vec3& v);                 
-	void scale(const glm::vec3& v);                          
-	void rotate(float angleDegrees, const glm::vec3& axis);    
-
-	const glm::vec3& getTranslation() const { return translation; }
-	const glm::vec3& getScale() const { return scaling; }
-	const glm::vec3& getRotation() const { return rotation; }
-
-private:
-	glm::vec3 translation;
-	glm::vec3 scaling;
-	glm::vec3 rotation; 
+	virtual ~Transformation() = default;
+	virtual glm::mat4 getMatrix() const = 0;
 };

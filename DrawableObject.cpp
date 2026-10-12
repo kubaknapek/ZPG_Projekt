@@ -15,10 +15,7 @@ void DrawableObject::draw()
 	if (!shaderProgram->setShaderProgram())
 		return;
 
-	shaderProgram->setUniform("translation", transformation->getTranslation());
-	shaderProgram->setUniform("scaling", transformation->getScale());
-	shaderProgram->setUniform("rotation", transformation->getRotation());
-	//shaderProgram->setUniform("neexistuje", 1.0f);
+	shaderProgram->setUniform("modelMatrix", transformation->getMatrix());
 	model->draw();
 }
 

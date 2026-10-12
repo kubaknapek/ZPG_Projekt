@@ -5,7 +5,7 @@ class Model
 {
 public:
 	
-	Model(const float* data, GLsizeiptr sizeInBytes);
+	Model(const float* data, GLsizeiptr sizeInBytes,bool withColors=false);
 	~Model();
 
 	Model(const Model&) = delete;

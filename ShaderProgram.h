@@ -24,6 +24,7 @@ public:
 	void setUniform(const char* name, int value);
 	void setUniform(const char* name, float value);
 	void setUniform(const char* name, const glm::vec3& value);
+	void setUniform(const char* name, const glm::mat4& value);
 
 private:
 	GLint getUniformLocation(const char* name);

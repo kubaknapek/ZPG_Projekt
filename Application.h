@@ -27,7 +27,8 @@ private:
 	void createSphereScene();    
 	void createForestScene();  
 	void createLoginScene();     
-	void createForestScene2();   
+	void createForestScene2();
+	void createSolarScene();
 	void setScene(std::size_t index);
 	static void error_callback(int error, const char* description);
 	static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods);
@@ -49,4 +50,11 @@ private:
 	Model* plainModel;
 	Model* loginModel;
 	Model* bushModel;
+
+	Shader* colorVertexShader;
+	Shader* colorFragmentShader;
+	ShaderProgram* colorProgram;
+	Model* sunModel;
+	Model* earthModel;
+	Model* moonModel;
 };

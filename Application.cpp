@@ -1,20 +1,27 @@
-
 #define GLAD_GL_IMPLEMENTATION
 #include <glad/gl.h>
 #undef GLAD_GL_IMPLEMENTATION 
 #include <GLFW/glfw3.h>
-
 #include "Application.h"
 #include "Transformation.h"
 #include "DrawableObject.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <ctime>
 #include <iostream>
-#include "sphere.h"
-#include "tree.h"
-#include "plain.h"
-#include "bushes.h"
-#include "login.h"
+#include "models/sphere.h"
+#include "models/tree.h"
+#include "models/plain.h"
+#include "models/bushes.h"
+#include "models/login.h"
+#include "models/earth.h"
+#include "models/moon.h"
+#include "models/sun.h"
+#include "Translate.h"
+#include "Rotate.h"
+#include "Scale.h"
+#include "TransformComposite.h"
+#include "DynamicRotate.h"
 
 static const float triangle[18] = {
 	 0.0f,  0.5f, 0.0f, 0.0f, 0.0f, 1.0f,
@@ -22,26 +29,56 @@ static const float triangle[18] = {
 	-0.5f, -0.5f, 0.0f, 0.0f, 0.0f, 1.0f
 };
 
+static Transformation* placeAndScale(const glm::vec3& pos, const glm::vec3& scale)
+{
+	TransformComposite* c = new TransformComposite();
+	c->add(new Translate(pos));
+	c->add(new Scale(scale));
+	return c;
+}
+
+static Transformation* makeGround()
+{
+	TransformComposite* c = new TransformComposite();
+	c->add(new Translate(glm::vec3(0.0f, -0.9f, 0.9f)));
+	c->add(new Rotate(90.0f, glm::vec3(1.0f, 0.0f, 0.0f)));
+	c->add(new Scale(glm::vec3(1.0f, 1.0f, 0.3f)));
+	return c;
+}
+
+static Transformation* placeRotateScale(const glm::vec3& pos, float angleDegrees, const glm::vec3& scale)
+{
+	TransformComposite* c = new TransformComposite();
+	c->add(new Translate(pos));
+	c->add(new Rotate(angleDegrees, glm::vec3(0.0f, 1.0f, 0.0f)));
+	c->add(new Scale(scale));
+	return c;
+}
+
 Application::Application()
-	: window(nullptr), currentScene(0), vertexShader(nullptr),
-	greenProgram(nullptr), yellowProgram(nullptr), brownProgram(nullptr),
+	: window(nullptr), currentScene(0),
+	vertexShader(nullptr), colorVertexShader(nullptr),
+	greenProgram(nullptr), yellowProgram(nullptr), brownProgram(nullptr), colorProgram(nullptr),
 	triangleModel(nullptr), sphereModel(nullptr), treeModel(nullptr),
-	plainModel(nullptr), loginModel(nullptr)
+	plainModel(nullptr), loginModel(nullptr), bushModel(nullptr),
+	sunModel(nullptr), earthModel(nullptr), moonModel(nullptr)
 {
 }
 
 Application::~Application()
 {
 	for (Scene* s : scenes)
-		delete s; 
+		delete s;
 
 	delete greenProgram;
 	delete yellowProgram;
 	delete brownProgram;
+	delete colorProgram;
 
 	for (Shader* s : fragmentShaders)
 		delete s;
 	delete vertexShader;
+	delete colorVertexShader;
 
 	delete triangleModel;
 	delete sphereModel;
@@ -49,6 +86,9 @@ Application::~Application()
 	delete plainModel;
 	delete loginModel;
 	delete bushModel;
+	delete sunModel;
+	delete earthModel;
+	delete moonModel;
 
 	if (window)
 		glfwDestroyWindow(window);
@@ -72,7 +112,6 @@ void Application::key_callback(GLFWwindow* window, int key, int scancode, int ac
 	if (!app)
 		return;
 
-	
 	if (key >= GLFW_KEY_1 && key <= GLFW_KEY_9)
 		app->setScene(key - GLFW_KEY_1);
 	else if (key >= GLFW_KEY_KP_1 && key <= GLFW_KEY_KP_9)
@@ -117,7 +156,6 @@ void Application::initialization()
 	glfwMakeContextCurrent(window);
 	glfwSwapInterval(1);
 
-	
 	glfwSetWindowUserPointer(window, this);
 	glfwSetKeyCallback(window, key_callback);
 	glfwSetWindowSizeCallback(window, window_size_callback);
@@ -137,90 +175,89 @@ void Application::initialization()
 
 void Application::createShaders()
 {
-	
 	vertexShader = new Shader(GL_VERTEX_SHADER, "shaders/basic.vert");
+	colorVertexShader = new Shader(GL_VERTEX_SHADER, "shaders/color.vert");
 
 	Shader* green = new Shader(GL_FRAGMENT_SHADER, "shaders/green.frag");
 	Shader* yellow = new Shader(GL_FRAGMENT_SHADER, "shaders/yellow.frag");
 	Shader* brown = new Shader(GL_FRAGMENT_SHADER, "shaders/brown.frag");
-	fragmentShaders = { green, yellow, brown };
+	Shader* colorFragment = new Shader(GL_FRAGMENT_SHADER, "shaders/color.frag");
+	fragmentShaders = { green, yellow, brown, colorFragment };
 
 	greenProgram = new ShaderProgram(vertexShader, green);
 	yellowProgram = new ShaderProgram(vertexShader, yellow);
 	brownProgram = new ShaderProgram(vertexShader, brown);
+	colorProgram = new ShaderProgram(colorVertexShader, colorFragment);
 }
 
 void Application::createModels()
 {
-	
 	triangleModel = new Model(triangle, sizeof(triangle));
 	sphereModel = new Model(sphere, sizeof(sphere));
 	treeModel = new Model(tree, sizeof(tree));
 	plainModel = new Model(plain, sizeof(plain));
 	loginModel = new Model(login_model, sizeof(login_model));
 	bushModel = new Model(bushes, sizeof(bushes));
+	sunModel = new Model(sun, sizeof(sun), true);
+	earthModel = new Model(earth, sizeof(earth), true);
+	moonModel = new Model(moon, sizeof(moon), true);
+
 	createTriangleScene();
 	createSphereScene();
 	createForestScene();
 	createLoginScene();
 	createForestScene2();
+	createSolarScene();
 	setScene(0);
 }
 
-// --- Scene 1: triangle ---
+// --- Scena 1: trojúhelník (rotace, potom posun: obíhá kolem středu) ---
 void Application::createTriangleScene()
 {
 	Scene* s = new Scene();
 
-	Transformation* t = new Transformation();
+	TransformComposite* t = new TransformComposite();
+	//t->add(new DynamicRotate(90.0f, glm::vec3(0.0f, 0.0f, 1.0f)));
+	//t->add(new Translate(glm::vec3(0.5f, 0.0f, 0.0f)));
+	t->add(new Translate(glm::vec3(0.5f, 0.0f, 0.0f)));
+	t->add(new DynamicRotate(90.0f, glm::vec3(0.0f, 0.0f, 1.0f)));
 	s->addObject(new DrawableObject(triangleModel, greenProgram, t));
 
 	addSignature(s);
 	scenes.push_back(s);
 }
 
-// --- Scene 2: sphere ---
+// --- Scena 2: koule ---
 void Application::createSphereScene()
 {
 	Scene* s = new Scene();
 
-	Transformation* t = new Transformation();
-	t->scale(glm::vec3(0.5f));
+	TransformComposite* t = new TransformComposite();
+	t->add(new Scale(glm::vec3(0.5f)));
 	s->addObject(new DrawableObject(sphereModel, yellowProgram, t));
+
 	addSignature(s);
-	
 	scenes.push_back(s);
 }
 
-// --- Scene 3: forest 
+// --- Scena 3: les ---
 void Application::createForestScene()
 {
 	Scene* s = new Scene();
 
-	// Ground 
-	Transformation* tGround = new Transformation();
-	tGround->translate(glm::vec3(0.0f, -0.9f, 0.9f));
-	tGround->scale(glm::vec3(1.0f, 0.3f, 1.0f));
-	tGround->rotate(90.0f, glm::vec3(1.0f, 0.0f, 0.0f));
-	s->addObject(new DrawableObject(plainModel, brownProgram, tGround));
+	s->addObject(new DrawableObject(plainModel, brownProgram, makeGround()));
 
-	// Trees 
 	float xPositions[3] = { -0.6f, 0.0f, 0.6f };
 	for (int i = 0; i < 3; i++)
 	{
-		Transformation* t = new Transformation();
-		t->translate(glm::vec3(xPositions[i], -0.8f, 0.0f));
-		t->scale(glm::vec3(0.1f));
-		s->addObject(new DrawableObject(treeModel, greenProgram, t));
+		s->addObject(new DrawableObject(treeModel, greenProgram,
+			placeAndScale(glm::vec3(xPositions[i], -0.8f, 0.0f), glm::vec3(0.1f))));
 	}
 
-	// Sun
-	Transformation* tSun = new Transformation();
-	tSun->translate(glm::vec3(0.6f, 0.7f, 0.0f));
-	tSun->scale(glm::vec3(0.15f));
-	s->addObject(new DrawableObject(sphereModel, yellowProgram, tSun));
+	s->addObject(new DrawableObject(sphereModel, yellowProgram,
+		placeAndScale(glm::vec3(0.6f, 0.7f, 0.0f), glm::vec3(0.15f))));
+
 	addSignature(s);
-	
 	scenes.push_back(s);
 }
 
@@ -229,60 +266,77 @@ void Application::createLoginScene()
 {
 	Scene* s = new Scene();
 
-	Transformation* t = new Transformation();
-	t->scale(glm::vec3(0.6f));
-	t->rotate(90.0f, glm::vec3(1.0f, 0.0f, 0.0f));
+	TransformComposite* t = new TransformComposite();
+	t->add(new Rotate(90.0f, glm::vec3(1.0f, 0.0f, 0.0f)));
+	t->add(new Scale(glm::vec3(0.6f)));
 	s->addObject(new DrawableObject(loginModel, yellowProgram, t));
+
 	addSignature(s);
 	scenes.push_back(s);
 }
 
-
+// --- Scena 5: les 2 (náhodné stromy a keře) ---
 void Application::createForestScene2()
 {
 	Scene* s = new Scene();
-	srand(42); 
-	Transformation* tGround = new Transformation();
-	tGround->translate(glm::vec3(0.0f, -0.9f, 0.9f));
-	tGround->scale(glm::vec3(1.0f, 0.3f, 1.0f));
-	tGround->rotate(90.0f, glm::vec3(1.0f, 0.0f, 0.0f));
-	s->addObject(new DrawableObject(plainModel, brownProgram, tGround));
+	srand(static_cast<unsigned int>(time(nullptr)));
 
-	
+	s->addObject(new DrawableObject(plainModel, brownProgram, makeGround()));
+
 	for (int i = 0; i < 12; i++)
 	{
-		float x = -0.9f + (rand() % 180) / 100.0f; 
-		float y = -0.9f + (rand() % 25) / 100.0f;   
-		float size = 0.07f + (rand() % 6) / 100.0f;  
-
-		Transformation* t = new Transformation();
-		t->translate(glm::vec3(x, y, y));           
-		t->scale(glm::vec3(size));
-		s->addObject(new DrawableObject(treeModel, greenProgram, t));
+		float angle = static_cast<float>(rand() % 360);
+		float x = -0.9f + (rand() % 180) / 100.0f;
+		float y = -0.9f + (rand() % 25) / 100.0f;
+		float size = 0.07f + (rand() % 6) / 100.0f;
+		s->addObject(new DrawableObject(treeModel, greenProgram,
+			placeRotateScale(glm::vec3(x, y, y), angle, glm::vec3(size))));
 	}
-
 
 	for (int i = 0; i < 12; i++)
 	{
 		float x = -0.95f + (rand() % 190) / 100.0f;
-		float y = -0.95f + (rand() % 25) / 100.0f;   
+		float y = -0.95f + (rand() % 25) / 100.0f;
 		float size = 0.06f + (rand() % 5) / 100.0f;
-		Transformation* t = new Transformation();
-		t->translate(glm::vec3(x, y, y));
-		t->scale(glm::vec3(size));
-		s->addObject(new DrawableObject(bushModel, greenProgram, t));
+		s->addObject(new DrawableObject(bushModel, greenProgram,
+			placeAndScale(glm::vec3(x, y, y), glm::vec3(size))));
 	}
 
-
-	Transformation* tSun = new Transformation();
-	tSun->translate(glm::vec3(0.6f, 0.7f, 0.0f));
-	tSun->scale(glm::vec3(0.15f));
-	s->addObject(new DrawableObject(sphereModel, yellowProgram, tSun));
+	s->addObject(new DrawableObject(sphereModel, yellowProgram,
+		placeAndScale(glm::vec3(0.6f, 0.7f, 0.0f), glm::vec3(0.15f))));
 
 	addSignature(s);
 	scenes.push_back(s);
+}
 
-	
+// --- Scena 6: sluneční soustava ---
+void Application::createSolarScene()
+{
+	Scene* s = new Scene();
+
+	// Slunce: jen zmenšit
+	TransformComposite* sunTransform = new TransformComposite();
+	sunTransform->add(new Scale(glm::vec3(0.25f)));
+	s->addObject(new DrawableObject(sunModel, colorProgram, sunTransform));
+
+	// Země: oběh kolem Slunce
+	TransformComposite* earthTransform = new TransformComposite();
+	earthTransform->add(new DynamicRotate(45.0f, glm::vec3(0.0f, 0.0f, 1.0f)));
+	earthTransform->add(new Translate(glm::vec3(0.6f, 0.0f, 0.0f)));
+	earthTransform->add(new Scale(glm::vec3(0.1f)));
+	s->addObject(new DrawableObject(earthModel, colorProgram, earthTransform));
+
+	// Měsíc: transformace Země vlevo (veze se s ní), vlastní oběh a velikost vpravo
+	TransformComposite* moonTransform = new TransformComposite();
+	moonTransform->add(new DynamicRotate(45.0f, glm::vec3(0.0f, 0.0f, 1.0f)));
+	moonTransform->add(new Translate(glm::vec3(0.6f, 0.0f, 0.0f)));
+	moonTransform->add(new DynamicRotate(90.0f, glm::vec3(0.0f, 0.0f, 1.0f)));
+	moonTransform->add(new Translate(glm::vec3(0.2f, 0.0f, 0.0f)));
+	moonTransform->add(new Scale(glm::vec3(0.05f)));
+	s->addObject(new DrawableObject(moonModel, colorProgram, moonTransform));
+
+	addSignature(s);
+	scenes.push_back(s);
 }
 
 void Application::run()
@@ -299,13 +353,11 @@ void Application::run()
 	}
 }
 
-
 void Application::addSignature(Scene* s)
 {
-	
-	Transformation* t = new Transformation();
-	t->rotate(90.0f, glm::vec3(1.0f, 0.0f, 0.0f)); 
-	t->scale(glm::vec3(0.15f));
-	t->translate(glm::vec3(-0.8f, 0.88f, -0.5f));
+	TransformComposite* t = new TransformComposite();
+	t->add(new Translate(glm::vec3(-0.8f, 0.88f, -0.5f)));
+	t->add(new Rotate(90.0f, glm::vec3(1.0f, 0.0f, 0.0f)));
+	t->add(new Scale(glm::vec3(0.15f)));
 	s->addObject(new DrawableObject(loginModel, yellowProgram, t));
 }
