@@ -1,0 +1,45 @@
+#pragma once
+#include <glm/vec3.hpp>
+#include <glm/mat4x4.hpp>
+#include <vector>
+
+class ShaderProgram;  
+
+class Camera
+{
+public:
+	Camera();
+
+	glm::mat4 getCamera();      
+	glm::mat4 getProjection();  
+
+	void toFront(float deltaTime);   
+	void toBack(float deltaTime);   
+	void toLeft(float deltaTime);  
+	void toRight(float deltaTime);  
+
+	void rotate(float dFi, float dAlpha);  
+	void setAspectRatio(float newAspectRatio);
+
+	void addObserver(ShaderProgram* shaderProgram);  
+
+private:
+	void notify();         
+	void updateTarget();
+
+	glm::vec3 eye;     
+	glm::vec3 target;  
+	glm::vec3 up;    
+
+	float alpha;       
+	float fi;        
+
+	float fov;
+	float aspectRatio;
+	float nearPlane;
+	float farPlane;
+
+	std::vector<ShaderProgram*> observers;  
+
+	float speed;       
+};

@@ -256,7 +256,8 @@
             "c:\\users\\uzivatel\\source\\repos\\consoleapplication1\\consoleapplication1\\libraries\\glm\\glm\\ext\\matrix_float3x3_precision.hpp",
             "c:\\users\\uzivatel\\source\\repos\\consoleapplication1\\consoleapplication1\\shader.h",
             "c:\\users\\uzivatel\\source\\repos\\consoleapplication1\\consoleapplication1\\libraries\\glad\\include\\glad\\gl.h",
-            "c:\\users\\uzivatel\\source\\repos\\consoleapplication1\\consoleapplication1\\transformation.h"
+            "c:\\users\\uzivatel\\source\\repos\\consoleapplication1\\consoleapplication1\\transformation.h",
+            "c:\\users\\uzivatel\\source\\repos\\consoleapplication1\\consoleapplication1\\camera.h"
         ],
         "ImportedModules": [],
         "ImportedHeaderUnits": []

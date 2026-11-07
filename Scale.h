@@ -8,7 +8,9 @@ class Scale : public Transformation
 {
 public:
 	Scale(const glm::vec3& s) : v(s) {}
-	glm::mat4 getMatrix() const override { return glm::scale(glm::mat4(1.0f), v); }   // glm::scale
+	glm::mat4 getMatrix() const override {
+		return glm::scale(glm::mat4(1.0f), v);
+	}   
 private:
 	glm::vec3 v;
 };

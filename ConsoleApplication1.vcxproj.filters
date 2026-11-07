@@ -16,6 +16,9 @@
     <Filter Include="Hlavičkové soubory\ModelHeadres">
       <UniqueIdentifier>{94623b56-7ac1-4dd8-bf9e-d860dacb094d}</UniqueIdentifier>
     </Filter>
+    <Filter Include="shaders">
+      <UniqueIdentifier>{e7381e7c-ac7d-4197-8a23-af4d1f1734fd}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ConsoleApplication1.cpp">
@@ -37,6 +40,9 @@
       <Filter>Zdrojové soubory</Filter>
     </ClCompile>
     <ClCompile Include="Shader.cpp">
+      <Filter>Zdrojové soubory</Filter>
+    </ClCompile>
+    <ClCompile Include="Camera.cpp">
       <Filter>Zdrojové soubory</Filter>
     </ClCompile>
   </ItemGroup>
@@ -95,5 +101,70 @@
     <ClInclude Include="DynamicRotate.h">
       <Filter>Hlavičkové soubory</Filter>
     </ClInclude>
+    <ClInclude Include="Camera.h">
+      <Filter>Hlavičkové soubory</Filter>
+    </ClInclude>
+    <ClInclude Include="models\clock.h">
+      <Filter>Hlavičkové soubory\ModelHeadres</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="shaders\ambient.frag">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\ambient.vert">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\basic.frag">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\basic.vert">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\blinn.frag">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\brown.frag">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\clock.vert">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\color.frag">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\color.vert">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\green.frag">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\lambert.frag">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\lambert.vert">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\phong.frag">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\phong.vert">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\phongColor.frag">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\phongColor.vert">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\tree.frag">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\tree.vert">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\yellow.frag">
+      <Filter>shaders</Filter>
+    </None>
   </ItemGroup>
 </Project>

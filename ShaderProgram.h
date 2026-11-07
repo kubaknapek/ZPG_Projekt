@@ -9,17 +9,20 @@
 #include <glm/mat4x4.hpp>
 #include "Shader.h"
 
+class Camera;  
+
 
 class ShaderProgram
 {
 public:
-	ShaderProgram(Shader* vertexShader, Shader* fragmentShader);
+	ShaderProgram(Shader* vertexShader, Shader* fragmentShader, Camera* camera);
 	~ShaderProgram();
 
 	ShaderProgram(const ShaderProgram&) = delete;
 	ShaderProgram& operator=(const ShaderProgram&) = delete;
 
 	bool setShaderProgram();
+	void update();   
 
 	void setUniform(const char* name, int value);
 	void setUniform(const char* name, float value);
@@ -32,5 +35,6 @@ private:
 	bool linked;
 	Shader* vertexShader;
 	Shader* fragmentShader;
+	Camera* camera;
 	std::set<std::string> warned;
 };

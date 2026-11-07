@@ -1,11 +1,12 @@
 #include "ShaderProgram.h"
+#include "Camera.h"
 
 #include <iostream>
 #include <stdlib.h>
 #include <glm/gtc/type_ptr.hpp>
 
-ShaderProgram::ShaderProgram(Shader* vertexShader, Shader* fragmentShader)
-	: id(0), linked(false), vertexShader(vertexShader), fragmentShader(fragmentShader)
+ShaderProgram::ShaderProgram(Shader* vertexShader, Shader* fragmentShader, Camera* camera)
+	: id(0), linked(false), vertexShader(vertexShader), fragmentShader(fragmentShader), camera(camera)
 {
 	id = glCreateProgram();
 	glAttachShader(id, vertexShader->getId());
@@ -23,6 +24,9 @@ ShaderProgram::ShaderProgram(Shader* vertexShader, Shader* fragmentShader)
 		exit(1);
 	}
 	linked = true;
+
+	if (camera)
+		camera->addObserver(this);   
 }
 
 ShaderProgram::~ShaderProgram()
@@ -38,12 +42,21 @@ bool ShaderProgram::setShaderProgram()
 	return true;
 }
 
+void ShaderProgram::update()
+{
+	if (!camera)
+		return;
+	setShaderProgram();  
+	setUniform("viewMatrix", camera->getCamera());
+	setUniform("projectionMatrix", camera->getProjection());
+}
+
 GLint ShaderProgram::getUniformLocation(const char* name)
 {
 	GLint location = glGetUniformLocation(id, name);
 	if (location == -1)
 	{
-		
+
 		if (warned.insert(name).second)
 			std::cout << "Uniform '" << name << "' nebyla v shader programu nalezena (location = -1)." << std::endl;
 	}
