@@ -10,7 +10,7 @@
 #include "Shader.h"
 
 class Camera;  
-
+class Light;
 
 class ShaderProgram
 {
@@ -22,12 +22,16 @@ public:
 	ShaderProgram& operator=(const ShaderProgram&) = delete;
 
 	bool setShaderProgram();
-	void update();   
+	void update();
+
+	void setLight(Light* light);
+	void updateLight();
 
 	void setUniform(const char* name, int value);
 	void setUniform(const char* name, float value);
 	void setUniform(const char* name, const glm::vec3& value);
 	void setUniform(const char* name, const glm::mat4& value);
+
 
 private:
 	GLint getUniformLocation(const char* name);
@@ -37,4 +41,5 @@ private:
 	Shader* fragmentShader;
 	Camera* camera;
 	std::set<std::string> warned;
+	Light* light = nullptr;
 };

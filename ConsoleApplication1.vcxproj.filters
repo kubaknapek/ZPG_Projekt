@@ -19,6 +19,12 @@
     <Filter Include="shaders">
       <UniqueIdentifier>{e7381e7c-ac7d-4197-8a23-af4d1f1734fd}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Hlavičkové soubory\ScenesH">
+      <UniqueIdentifier>{526d97d4-de07-41e0-b405-0857c0b34839}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Zdrojové soubory\ScenesCpp">
+      <UniqueIdentifier>{c9246447-3828-466a-b8c8-1cc924de294b}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ConsoleApplication1.cpp">
@@ -43,6 +49,36 @@
       <Filter>Zdrojové soubory</Filter>
     </ClCompile>
     <ClCompile Include="Camera.cpp">
+      <Filter>Zdrojové soubory</Filter>
+    </ClCompile>
+    <ClCompile Include="Light.cpp">
+      <Filter>Zdrojové soubory</Filter>
+    </ClCompile>
+    <ClCompile Include="BackSideScene.cpp">
+      <Filter>Zdrojové soubory\ScenesCpp</Filter>
+    </ClCompile>
+    <ClCompile Include="SolarScene.cpp">
+      <Filter>Zdrojové soubory\ScenesCpp</Filter>
+    </ClCompile>
+    <ClCompile Include="ClassroomScene.cpp">
+      <Filter>Zdrojové soubory</Filter>
+    </ClCompile>
+    <ClCompile Include="Skybox.cpp">
+      <Filter>Zdrojové soubory</Filter>
+    </ClCompile>
+    <ClCompile Include="Texture.cpp">
+      <Filter>Zdrojové soubory</Filter>
+    </ClCompile>
+    <ClCompile Include="TextureScene.cpp">
+      <Filter>Zdrojové soubory</Filter>
+    </ClCompile>
+    <ClCompile Include="ForestScene.cpp">
+      <Filter>Zdrojové soubory</Filter>
+    </ClCompile>
+    <ClCompile Include="FourSpheresScene.cpp">
+      <Filter>Zdrojové soubory</Filter>
+    </ClCompile>
+    <ClCompile Include="Material.cpp">
       <Filter>Zdrojové soubory</Filter>
     </ClCompile>
   </ItemGroup>
@@ -107,6 +143,42 @@
     <ClInclude Include="models\clock.h">
       <Filter>Hlavičkové soubory\ModelHeadres</Filter>
     </ClInclude>
+    <ClInclude Include="Light.h">
+      <Filter>Hlavičkové soubory</Filter>
+    </ClInclude>
+    <ClInclude Include="SolarScene.h">
+      <Filter>Hlavičkové soubory\ScenesH</Filter>
+    </ClInclude>
+    <ClInclude Include="ClassroomScene.h">
+      <Filter>Hlavičkové soubory</Filter>
+    </ClInclude>
+    <ClInclude Include="ForestScene.h">
+      <Filter>Hlavičkové soubory</Filter>
+    </ClInclude>
+    <ClInclude Include="FourSpheresScene.h">
+      <Filter>Hlavičkové soubory</Filter>
+    </ClInclude>
+    <ClInclude Include="Material.h">
+      <Filter>Hlavičkové soubory</Filter>
+    </ClInclude>
+    <ClInclude Include="Skybox.h">
+      <Filter>Hlavičkové soubory</Filter>
+    </ClInclude>
+    <ClInclude Include="stb_image.h">
+      <Filter>Hlavičkové soubory</Filter>
+    </ClInclude>
+    <ClInclude Include="Texture.h">
+      <Filter>Hlavičkové soubory</Filter>
+    </ClInclude>
+    <ClInclude Include="TextureScene.h">
+      <Filter>Hlavičkové soubory</Filter>
+    </ClInclude>
+    <ClInclude Include="BackSideScene.h">
+      <Filter>Hlavičkové soubory\ScenesH</Filter>
+    </ClInclude>
+    <ClInclude Include="LineMove.h">
+      <Filter>Hlavičkové soubory\ScenesH</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="shaders\ambient.frag">
@@ -166,5 +238,9 @@
     <None Include="shaders\yellow.frag">
       <Filter>shaders</Filter>
     </None>
+    <None Include="shaders\skybox.frag" />
+    <None Include="shaders\skybox.vert" />
+    <None Include="shaders\texture.frag" />
+    <None Include="shaders\texture.vert" />
   </ItemGroup>
 </Project>

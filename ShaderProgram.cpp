@@ -4,6 +4,7 @@
 #include <iostream>
 #include <stdlib.h>
 #include <glm/gtc/type_ptr.hpp>
+#include "Light.h"
 
 ShaderProgram::ShaderProgram(Shader* vertexShader, Shader* fragmentShader, Camera* camera)
 	: id(0), linked(false), vertexShader(vertexShader), fragmentShader(fragmentShader), camera(camera)
@@ -92,4 +93,18 @@ void ShaderProgram::setUniform(const char* name, const glm::mat4& value)
 	if (location == -1)
 		return;
 	glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(value));
+}
+
+void ShaderProgram::setLight(Light* l)
+{
+	light = l;
+	light->addObserver(this);
+}
+
+void ShaderProgram::updateLight()
+{
+	if (!light)
+		return;
+	setShaderProgram();
+	setUniform("lightPosition", light->getPosition());
 }

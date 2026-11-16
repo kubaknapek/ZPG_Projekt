@@ -20,34 +20,39 @@
 #include "models/sun.h"
 #include "models/clock.h"
 #include "models/rocket.h"
+#include "models/shrek.h"
+#include "models/fiona.h"
+#include "models/toilet.h"
 #include "Translate.h"
 #include "Rotate.h"
 #include "Scale.h"
 #include "TransformComposite.h"
 #include "DynamicRotate.h"
 #include <glm/gtc/matrix_transform.hpp>
-
+#include "BackSideScene.h"  
+#include "SolarScene.h" 
+#include "FourSpheresScene.h"
+#include "ForestScene.h"
+#include "TextureScene.h"
+#include "Skybox.h"
+#include "models/skycube.h"
+#include "models/eb408.h"
+#include "models/door.h"
+#include "models/table.h"
+#include "models/orangeChair.h"
+#include "ClassroomScene.h"
+#include "models/whiteboard.h"
+#include "models/monitor.h"
+#include "models/coinTexture.h"
+#include "Texture.h"
+#include "LineMove.h"
 static const float MOUSE_SENSITIVITY = 0.003f;
 
 static const std::size_t NIGHT_SCENE = 4;
 static const glm::vec3 FIREFLY_POSITION = glm::vec3(1.0f, 0.5f, 0.0f);
+double Application::cursorX = 0.0;
+double Application::cursorY = 0.0;
 
-static Transformation* placeAndScale(const glm::vec3& pos, const glm::vec3& scale)
-{
-	TransformComposite* c = new TransformComposite();
-	c->add(new Translate(pos));
-	c->add(new Scale(scale));
-	return c;
-}
-
-static Transformation* placeRotateScale(const glm::vec3& pos, float angleDegrees, const glm::vec3& scale)
-{
-	TransformComposite* c = new TransformComposite();
-	c->add(new Translate(pos));
-	c->add(new Rotate(angleDegrees, glm::vec3(0.0f, 1.0f, 0.0f)));
-	c->add(new Scale(scale));
-	return c;
-}
 
 Application::Application()
 	: window(nullptr), currentScene(0),
@@ -63,7 +68,8 @@ Application::Application()
 	phongProgram(nullptr), phongVertexShader(nullptr),
 	blinnProgram(nullptr),
 	phongColorProgram(nullptr), phongColorVertexShader(nullptr),
-	camera(new Camera()), lastX(0.0), lastY(0.0)
+	camera(new Camera()), lastX(0.0), lastY(0.0),
+	textureVertexShader(nullptr), textureProgram(nullptr), plainTextureModel(nullptr)
 {
 }
 
@@ -85,6 +91,10 @@ void Application::key_callback(GLFWwindow* window, int key, int scancode, int ac
 	Application* app = static_cast<Application*>(glfwGetWindowUserPointer(window));
 	if (!app)
 		return;
+
+	if (key == GLFW_KEY_O) { app->mode = 0; app->hasA = false; std::cout << "Rezim: oznaceni" << std::endl; }
+	if (key == GLFW_KEY_I) { app->mode = 1; app->hasA = false; std::cout << "Rezim: vkladani" << std::endl; }
+	if (key == GLFW_KEY_M) { app->mode = 2; app->hasA = false; std::cout << "Rezim: pohyb (klikni na 2 body)" << std::endl; }
 
 	if (key >= GLFW_KEY_1 && key <= GLFW_KEY_9)
 		app->setScene(key - GLFW_KEY_1);
@@ -108,6 +118,8 @@ void Application::window_size_callback(GLFWwindow* window, int width, int height
 
 void Application::cursor_callback(GLFWwindow* window, double x, double y)
 {
+	cursorX = x;
+	cursorY = y;
 	Application* app = static_cast<Application*>(glfwGetWindowUserPointer(window));
 	if (!app)
 		return;
@@ -133,6 +145,86 @@ void Application::setScene(std::size_t index)
 	currentScene = index;
 	std::cout << "Scena " << (index + 1) << std::endl;
 }
+void Application::handleClick(GLuint index, GLfloat depth, glm::vec3 pos)
+{
+	if (mode == 0)
+	{
+		if (index > 0)
+			scenes[currentScene]->removeByID(index);
+		return;
+	}
+
+	if (depth >= 1.0f)
+		return;
+
+	if (mode == 1)
+	{
+		placeCoin(pos);
+	}
+	else if (mode == 2)
+	{
+		if (!hasA)
+		{
+			pointA = pos;
+			hasA = true;
+			printf("Bod A: [%f, %f, %f]\n", pos.x, pos.y, pos.z);
+		}
+		else
+		{
+			printf("Bod B: [%f, %f, %f]\n", pos.x, pos.y, pos.z);
+			placeMovingCoin(pointA, pos);
+			hasA = false;
+		}
+	}
+}
+void Application::button_callback(GLFWwindow* window, int button, int action, int mods)
+{
+	if (button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) return;
+
+	int width, height;
+	glfwGetFramebufferSize(window, &width, &height);
+
+	GLint x = (GLint)cursorX;
+	GLint y = (GLint)cursorY;
+	GLint newy = height - y;
+
+	GLuint index = 0;
+	glReadPixels(x, newy, 1, 1, GL_STENCIL_INDEX, GL_UNSIGNED_INT, &index);
+	printf("Clicked on pixel %d, %d, stencil index %u\n", x, newy, index);
+
+	GLfloat depth = 0.0f;
+	glReadPixels(x, newy, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth);
+
+	Application* app = (Application*)glfwGetWindowUserPointer(window);
+
+	glm::vec3 screenPos = glm::vec3(x, newy, depth);
+	glm::mat4 view = app->camera->getCamera();
+	glm::mat4 projection = app->camera->getProjection();
+	glm::vec4 viewport = glm::vec4(0, 0, width, height);
+
+	glm::vec3 pos = glm::unProject(screenPos, view, projection, viewport);
+	printf("unProject: depth %f, world position [%f, %f, %f]\n", depth, pos.x, pos.y, pos.z);
+
+	app->handleClick(index, depth, pos);
+}
+
+void Application::placeCoin(glm::vec3 pos)
+{
+	TransformComposite* t = new TransformComposite();
+	t->add(new Translate(pos + glm::vec3(0.0f, 0.06f, 0.0f)));
+	t->add(new Scale(glm::vec3(0.3f)));
+	scenes[currentScene]->addObject(new DrawableObject(coinModel, textureProgram, t, nullptr, coinTex));
+}
+void Application::placeMovingCoin(glm::vec3 a, glm::vec3 b)
+{
+	glm::vec3 lift = glm::vec3(0.0f, 0.018f, 0.0f);
+
+	TransformComposite* t = new TransformComposite();
+	t->add(new LineMove(a + lift, b + lift, 1.0f));     
+	t->add(new DynamicRotate(90.0f, glm::vec3(0.0f, 1.0f, 0.0f)));   
+	t->add(new Scale(glm::vec3(0.3f)));
+	scenes[currentScene]->addObject(new DrawableObject(coinModel, textureProgram, t, nullptr, coinTex));
+}
 
 void Application::initialization()
 {
@@ -145,6 +237,7 @@ void Application::initialization()
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
 	glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 	glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+	glfwWindowHint(GLFW_SAMPLES, 4);
 
 	window = glfwCreateWindow(800, 600, "ZPG", NULL, NULL);
 	if (!window)
@@ -173,6 +266,11 @@ void Application::initialization()
 	window_size_callback(window, width, height);
 
 	glEnable(GL_DEPTH_TEST);
+	glEnable(GL_STENCIL_TEST);
+	glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+	glfwSetMouseButtonCallback(window, button_callback);
+	glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
+	glEnable(GL_MULTISAMPLE);
 }
 
 void Application::createShaders()
@@ -185,6 +283,12 @@ void Application::createShaders()
 	lambertVertexShader = new Shader(GL_VERTEX_SHADER, "shaders/lambert.vert");
 	phongVertexShader = new Shader(GL_VERTEX_SHADER, "shaders/phong.vert");
 	phongColorVertexShader = new Shader(GL_VERTEX_SHADER, "shaders/phongColor.vert");
+	textureVertexShader = new Shader(GL_VERTEX_SHADER, "shaders/texture.vert");
+	skyboxVertexShader = new Shader(GL_VERTEX_SHADER, "shaders/skybox.vert");
+	Shader* skyboxFragment = new Shader(GL_FRAGMENT_SHADER, "shaders/skybox.frag");
+	skyboxProgram = new ShaderProgram(skyboxVertexShader, skyboxFragment, camera);
+
+	
 
 	Shader* green = new Shader(GL_FRAGMENT_SHADER, "shaders/green.frag");
 	Shader* yellow = new Shader(GL_FRAGMENT_SHADER, "shaders/yellow.frag");
@@ -196,7 +300,8 @@ void Application::createShaders()
 	Shader* phongFragment = new Shader(GL_FRAGMENT_SHADER, "shaders/phong.frag");
 	Shader* blinnFragment = new Shader(GL_FRAGMENT_SHADER, "shaders/blinn.frag");
 	Shader* phongColorFragment = new Shader(GL_FRAGMENT_SHADER, "shaders/phongColor.frag");
-	fragmentShaders = { green, yellow, brown, colorFragment, treeFragment, ambientFragment, lambertFragment, phongFragment, blinnFragment, phongColorFragment };
+	Shader* textureFragment = new Shader(GL_FRAGMENT_SHADER, "shaders/texture.frag");
+	fragmentShaders = { green, yellow, brown, colorFragment, treeFragment, ambientFragment, lambertFragment, phongFragment, blinnFragment, phongColorFragment, textureFragment };
 
 	greenProgram = new ShaderProgram(vertexShader, green, camera);
 	yellowProgram = new ShaderProgram(vertexShader, yellow, camera);
@@ -209,6 +314,19 @@ void Application::createShaders()
 	phongProgram = new ShaderProgram(phongVertexShader, phongFragment, camera);
 	blinnProgram = new ShaderProgram(phongVertexShader, blinnFragment, camera);
 	phongColorProgram = new ShaderProgram(phongColorVertexShader, phongColorFragment, camera);
+	textureProgram = new ShaderProgram(textureVertexShader, textureFragment, camera);
+
+	fireflyLight = new Light(FIREFLY_POSITION);
+	greenProgram->setLight(fireflyLight);
+	brownProgram->setLight(fireflyLight);
+	treeProgram->setLight(fireflyLight);
+
+	sceneLight = new Light(glm::vec3(0.0f, 0.0f, 0.0f));
+	lambertProgram->setLight(sceneLight);
+	phongProgram->setLight(sceneLight);
+	blinnProgram->setLight(sceneLight);
+	phongColorProgram->setLight(sceneLight);
+	//sceneLight->setPosition(glm::vec3(3.0f, 0.0f, 0.0f));
 }
 
 void Application::createModels()
@@ -223,169 +341,43 @@ void Application::createModels()
 	moonModel = new Model(moon, sizeof(moon), true);
 	rocketModel = new Model(rocket, sizeof(rocket), true);
 	clockMesh = new Model(clockModel, sizeof(clockModel), true);
+	plainTextureModel = new Model(plainTexture, sizeof(plainTexture), false, true);
+	shrekModel = new Model(shrek, sizeof(shrek), false, true);
+	fionaModel = new Model(fiona, sizeof(fiona), false, true);
+	toiletModel = new Model(toilet, sizeof(toilet), false, true);
 
-	createFourSpheresScene(ambientProgram);   
-	createFourSpheresScene(lambertProgram);   
-	createFourSpheresScene(phongProgram);     
-	createFourSpheresScene(blinnProgram);
-	createForestScene2();
-	createSolarScene();
-	createBackSideScene();
+	skyboxModel = new Model(skycube, sizeof(skycube));
+	skybox = new Skybox(skyboxModel, skyboxProgram, camera, {
+	"skybox/cubemap/posx.jpg", "skybox/cubemap/negx.jpg",
+	"skybox/cubemap/posy.jpg", "skybox/cubemap/negy.jpg",
+	"skybox/cubemap/posz.jpg", "skybox/cubemap/negz.jpg" }, 4);
+
+	eb408Model = new Model(eb408, sizeof(eb408), false, true);
+	doorModel = new Model(door, sizeof(door), false, true);
+	chairModel = new Model(orangeChair, sizeof(orangeChair), false, true);
+	tableModel = new Model(table, sizeof(table), false, true);
+	whiteboardModel = new Model(whiteboard, sizeof(whiteboard), false, true);
+	monitorModel = new Model(monitor, sizeof(monitor), false, true);
+	coinModel = new Model(coinTexture, sizeof(coinTexture), false, true);
+	coinTex = new Texture("textures/coin.png", 7);
+
+	scenes.push_back(new FourSpheresScene(sphereModel, ambientProgram, loginModel, yellowProgram));
+	scenes.push_back(new FourSpheresScene(sphereModel, lambertProgram, loginModel, yellowProgram));
+	scenes.push_back(new FourSpheresScene(sphereModel, phongProgram, loginModel, yellowProgram));
+	scenes.push_back(new FourSpheresScene(sphereModel, blinnProgram, loginModel, yellowProgram));
+	scenes.push_back(new ForestScene(plainModel, treeModel, bushModel, clockMesh, moonModel, sphereModel, loginModel,
+		brownProgram, treeProgram, greenProgram, clockProgram, colorProgram, yellowProgram,
+		fireflyLight));
+	scenes.push_back(new SolarScene(sunModel, earthModel, moonModel, rocketModel,colorProgram, phongColorProgram, loginModel, yellowProgram));
+	scenes.push_back(new BackSideScene(sphereModel, phongProgram, loginModel, yellowProgram));
+	scenes.push_back(new TextureScene(plainTextureModel, shrekModel, fionaModel, toiletModel,
+		textureProgram, loginModel, yellowProgram));
+	scenes.push_back(new ClassroomScene(eb408Model, doorModel, chairModel, tableModel, monitorModel,
+		whiteboardModel, textureProgram, loginModel, yellowProgram));
 	setScene(0);
 }
 
 
-void Application::createFourSpheresScene(ShaderProgram* program)
-{
-	Scene* s = new Scene();
-
-	TransformComposite* left = new TransformComposite();
-	left->add(new Translate(glm::vec3(-1.0f, 0.0f, 0.0f)));
-	left->add(new Scale(glm::vec3(0.3f, 0.8f, 0.3f)));
-	s->addObject(new DrawableObject(sphereModel, program, left));
-
-	TransformComposite* top = new TransformComposite();
-	top->add(new Translate(glm::vec3(0.0f, 1.0f, 0.0f)));
-	top->add(new Scale(glm::vec3(0.4f)));
-	s->addObject(new DrawableObject(sphereModel, program, top));
-
-	TransformComposite* right = new TransformComposite();
-	right->add(new Translate(glm::vec3(1.0f, 0.0f, 0.0f)));
-	right->add(new Scale(glm::vec3(0.4f)));
-	s->addObject(new DrawableObject(sphereModel, program, right));
-
-	TransformComposite* bottom = new TransformComposite();
-	bottom->add(new Translate(glm::vec3(0.0f, -1.0f, 0.0f)));
-	bottom->add(new Scale(glm::vec3(0.4f)));
-	s->addObject(new DrawableObject(sphereModel, program, bottom));
-
-	addSignature(s);
-	scenes.push_back(s);
-}
-
-
-void Application::createForestScene2()
-{
-	Scene* s = new Scene();
-	srand(static_cast<unsigned int>(time(nullptr)));
-
-	TransformComposite* ground = new TransformComposite();
-	ground->add(new Translate(glm::vec3(0.0f, -0.9f, 0.0f)));
-	ground->add(new Scale(glm::vec3(30.0f, 1.0f, 30.0f)));
-	s->addObject(new DrawableObject(plainModel, brownProgram, ground));
-
-
-	for (int i = 0; i < 74; i++)
-	{
-		float x = (rand() % 3000) / 100.0f - 15.0f;
-		float z = (rand() % 3000) / 100.0f - 15.0f;
-		if ((fabs(x) < 1.5f && fabs(z) < 1.5f) || (fabs(x - 5.0f) < 1.5f && fabs(z + 4.0f) < 1.5f))
-		{
-			i--;
-			continue;
-		}
-
-		float angle = static_cast<float>(rand() % 360);
-		float size = 0.25f + (rand() % 21) / 100.0f;
-		s->addObject(new DrawableObject(treeModel, treeProgram,
-			placeRotateScale(glm::vec3(x, -0.9f, z), angle, glm::vec3(size))));
-	}
-
-
-	for (int i = 0; i < 74; i++)
-	{
-		float x = (rand() % 3000) / 100.0f - 15.0f;
-		float z = (rand() % 3000) / 100.0f - 15.0f;
-		if ((fabs(x) < 1.5f && fabs(z) < 1.5f) || (fabs(x - 5.0f) < 1.5f && fabs(z + 4.0f) < 1.5f))
-		{
-			i--;
-			continue;
-		}
-		float size = 0.5f + (rand() % 11) / 100.0f;
-		s->addObject(new DrawableObject(bushModel, greenProgram,
-			placeAndScale(glm::vec3(x, -0.9f, z), glm::vec3(size))));
-	}
-
-
-	TransformComposite* clock1 = new TransformComposite();
-	clock1->add(new Translate(glm::vec3(0.0f, 0.3f, 0.0f)));
-	clock1->add(new Rotate(180.0f, glm::vec3(0.0f, 1.0f, 0.0f)));
-	clock1->add(new Scale(glm::vec3(-0.5f, 0.5f, 0.5f)));
-	s->addObject(new DrawableObject(clockMesh, clockProgram, clock1));
-
-
-	TransformComposite* clock2 = new TransformComposite();
-	clock2->add(new Translate(glm::vec3(5.0f, 0.3f, -4.0f)));
-	clock2->add(new Rotate(180.0f, glm::vec3(0.0f, 1.0f, 0.0f)));
-	clock2->add(new Scale(glm::vec3(-0.5f, 0.5f, 0.5f)));
-	s->addObject(new DrawableObject(clockMesh, clockProgram, clock2));
-
-
-	TransformComposite* moonTransform = new TransformComposite();
-	moonTransform->add(new DynamicRotate(15.0f, glm::vec3(0.0f, 1.0f, 0.0f)));
-	moonTransform->add(new Translate(glm::vec3(20.0f, 6.0f, 0.0f)));
-	moonTransform->add(new DynamicRotate(40.0f, glm::vec3(0.0f, 1.0f, 0.0f)));
-	moonTransform->add(new Scale(glm::vec3(2.0f)));
-	s->addObject(new DrawableObject(moonModel, colorProgram, moonTransform));
-
-	
-	TransformComposite* firefly = new TransformComposite();
-	firefly->add(new Translate(FIREFLY_POSITION));
-	firefly->add(new Scale(glm::vec3(0.04f)));
-	s->addObject(new DrawableObject(sphereModel, yellowProgram, firefly));
-
-	addSignature(s);
-	scenes.push_back(s);
-}
-
-
-void Application::createSolarScene()
-{
-	Scene* s = new Scene();
-
-
-	TransformComposite* sunTransform = new TransformComposite();
-	sunTransform->add(new Scale(glm::vec3(0.25f)));
-	s->addObject(new DrawableObject(sunModel, colorProgram, sunTransform));
-
-
-	TransformComposite* earthTransform = new TransformComposite();
-	earthTransform->add(new DynamicRotate(45.0f, glm::vec3(0.0f, 0.0f, 1.0f)));
-	earthTransform->add(new Translate(glm::vec3(0.6f, 0.0f, 0.0f)));
-	earthTransform->add(new Scale(glm::vec3(0.1f)));
-	s->addObject(new DrawableObject(earthModel, phongColorProgram, earthTransform));
-
-
-	TransformComposite* moonTransform = new TransformComposite();
-	moonTransform->add(new DynamicRotate(45.0f, glm::vec3(0.0f, 0.0f, 1.0f)));
-	moonTransform->add(new Translate(glm::vec3(0.6f, 0.0f, 0.0f)));
-	moonTransform->add(new DynamicRotate(90.0f, glm::vec3(0.0f, 0.0f, 1.0f)));
-	moonTransform->add(new Translate(glm::vec3(0.2f, 0.0f, 0.0f)));
-	moonTransform->add(new Scale(glm::vec3(0.05f)));
-	s->addObject(new DrawableObject(moonModel, phongColorProgram, moonTransform));
-
-
-	TransformComposite* rocketTransform = new TransformComposite();
-	rocketTransform->add(new DynamicRotate(20.0f, glm::vec3(0.0f, 0.0f, 1.0f)));
-	rocketTransform->add(new Translate(glm::vec3(1.0f, 0.0f, 0.0f)));
-	rocketTransform->add(new Scale(glm::vec3(0.04f)));
-	s->addObject(new DrawableObject(rocketModel, phongColorProgram, rocketTransform));
-
-	addSignature(s);
-	scenes.push_back(s);
-}
-void Application::createBackSideScene()
-{
-	Scene* s = new Scene();
-
-	TransformComposite* t = new TransformComposite();
-	t->add(new Translate(glm::vec3(0.0f, 0.0f, 1.5f)));   
-	t->add(new Scale(glm::vec3(0.5f)));
-	s->addObject(new DrawableObject(sphereModel, phongProgram, t));
-
-	addSignature(s);
-	scenes.push_back(s);
-}
 
 void Application::run()
 {
@@ -419,20 +411,16 @@ void Application::run()
 			glClearColor(0.01f, 0.01f, 0.05f, 1.0f);   
 		else
 			glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+		glStencilFunc(GL_ALWAYS, 0, 0xFF);
+		if (currentScene == 7 or currentScene == 8)   
+		{
+			skybox->draw();
+			glClear(GL_DEPTH_BUFFER_BIT);
+		}
 		scenes[currentScene]->draw();
 
 		glfwPollEvents();
 		glfwSwapBuffers(window);
 	}
-}
-
-void Application::addSignature(Scene* s)
-{
-	TransformComposite* t = new TransformComposite();
-	t->add(new Translate(glm::vec3(-0.8f, 0.88f, -0.5f)));
-	t->add(new Rotate(90.0f, glm::vec3(1.0f, 0.0f, 0.0f)));
-	t->add(new Scale(glm::vec3(0.15f)));
-	s->addObject(new DrawableObject(loginModel, yellowProgram, t));
 }

@@ -1,10 +1,10 @@
 {
     "Version": "1.2",
     "Data": {
-        "Source": "c:\\users\\uzivatel\\source\\repos\\consoleapplication1\\consoleapplication1\\model.h",
+        "Source": "c:\\users\\pc\\source\\repos\\zpg_projekt\\model.h",
         "ProvidedModule": "",
         "Includes": [
-            "c:\\users\\uzivatel\\source\\repos\\consoleapplication1\\consoleapplication1\\libraries\\glad\\include\\glad\\gl.h",
+            "c:\\users\\pc\\source\\repos\\zpg_projekt\\libraries\\glad\\include\\glad\\gl.h",
             "c:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\winapifamily.h",
             "c:\\program files (x86)\\windows kits\\10\\include\\10.0.26100.0\\shared\\winpackagefamily.h"
         ],

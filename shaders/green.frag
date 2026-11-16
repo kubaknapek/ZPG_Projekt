@@ -5,7 +5,7 @@ in vec3 worldNormal;
 out vec4 fragColor;
 
 
-uniform vec3 lightPosition = vec3(1.0, 0.5, 0.0);
+uniform vec3 lightPosition;
 
 float attenuation(float d, float c, float l, float q)
 {

@@ -1,9 +1,8 @@
 #include "Model.h"
 
-Model::Model(const float* data, GLsizeiptr sizeInBytes, bool withColors)
-	: vbo(0), vao(0), count(0)
+Model::Model(const float* data, GLsizeiptr sizeInBytes, bool withColors, bool withUV)
 {
-	const GLsizei floatsPerVertex = withColors ? 9 : 6;
+	const GLsizei floatsPerVertex = withUV ? 8 : (withColors ? 9 : 6);
 	const GLsizei stride = floatsPerVertex * sizeof(float);
 
 	glGenBuffers(1, &vbo);
@@ -24,7 +23,11 @@ Model::Model(const float* data, GLsizeiptr sizeInBytes, bool withColors)
 		glEnableVertexAttribArray(2);
 		glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, stride, (GLvoid*)(6 * sizeof(float)));
 	}
-
+	if (withUV)
+	{
+		glEnableVertexAttribArray(2);
+		glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, (GLvoid*)(6 * sizeof(float)));
+	}
 	count = (GLsizei)(sizeInBytes / stride);
 }
 

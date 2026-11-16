@@ -12,7 +12,7 @@ public:
 
 	glm::mat4 getCamera();      
 	glm::mat4 getProjection();  
-
+	glm::vec3 getPosition() const { return eye; }
 	void toFront(float deltaTime);   
 	void toBack(float deltaTime);   
 	void toLeft(float deltaTime);  

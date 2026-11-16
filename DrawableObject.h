@@ -3,18 +3,25 @@
 #include "ShaderProgram.h"
 #include "Transformation.h"
 
+class Material;
+class Texture;
 
 class DrawableObject
 {
 public:
 	
-	DrawableObject(Model* model, ShaderProgram* shaderProgram, Transformation* transformation);
+	DrawableObject(Model* model, ShaderProgram* shaderProgram, Transformation* transformation, Material* material = nullptr, Texture* texture = nullptr);
 	~DrawableObject();
 
 	void draw();
+	void setID(int newID) { id = newID; }
+	int getID() const { return id; }
 
 private:
 	Model* model;
 	ShaderProgram* shaderProgram;
 	Transformation* transformation;
+	Material* material;
+	Texture* texture;
+	int id = 0;
 };

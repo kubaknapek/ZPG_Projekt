@@ -1,11 +1,8 @@
-1. Splněno – a) Ve vertex shaderu jsem normálu místo normálové matice vynásobil přímo modelovou maticí 	 		(mat3(modelMatrix) * normal) a jednu kouli jsem natáhl. Normála pak přestane být kolmá na 		povrch, a proto je osvětlení na kouli špatně.
-	   - b) Normálu jsem převedl normálovou maticí transpose(inverse(mat3(modelMatrix))). Zachová 			kolmost k povrchu i u natažené koule, takže je osvětlení správne
-
-2. Splněno - a)	Koule je mezi kamerou a světlem, mocnina je h = 1 a světlo na ni svítí zezadu.
-	   - b)	Zrcadlovou složku počítám jen tehdy, když světlo dopadá na přivrácenou stranu povrchu. 
-		Na odvrácené straně je nulová, takže přesvit zmizí.
-	   - c) Když v window_size_callback vynechám glViewport, obraz po změně okna zůstane v původní 			velikosti v rohu a ořízne se. Bez nastavení poměru stran v perspektivě by se koule 			zdeformovaly.
-	    -d) window_size_callback při každé změně okna nastaví glViewport a poměr stran perspektivě. 		Koule zůstávají kulaté a scéna vyplní celé okno
-
-3. Splněno - Les je v noci (tmavé pozadí, malý ambient) a jedním bodovým světlem je světluška, žlutá koule 	     na pevném místě. Útlum  zajistí, že světlo osvětlí jen blízké okolí a s rostoucí vzdáleností 	     klesá.
-	     
+1a. Splněno: Každý objekt dostane při přidání do scény své unikátní ID (čítač nextID v Scene::addObject)
+1b. Splněno: Před kreslením objektu zapisuju jeho ID do stencil bufferu. Po kliknutí myší ho přečtu přes glReadPixels a poznám, na co jsem klikl.
+2a. Splněno: Z depth bufferu přečtu hloubku a pomocí glm::unProject spočítám světové souřadnice místa, kam jsem klikl.
+2b. Splněno: Na vypočítaný bod se vloží model mince. Vkládání zapnu klávesou I.
+3a. Splněno: Klávesou M zadám myší dva body a mince mezi nimi jezdí podle parametricke rovnice
+3b. Splněno: Klávesou O kliknu na minci a ta se smaže.
+3c. Splněno: Mezi vkládáním, pohybem a označováním přepínám klávesami I, M, O.
+3d. Splněno: Funguje ve scéně s učebnou EB408.

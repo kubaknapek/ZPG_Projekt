@@ -5,7 +5,7 @@ in vec3 cameraPosition;
 
 out vec4 fragColor;                                
 
-uniform vec3 lightPosition = vec3(0.0, 0.0, 0.0);     
+uniform vec3 lightPosition;    
 
 void main(void)
 {
