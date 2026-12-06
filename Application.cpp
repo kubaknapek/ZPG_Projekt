@@ -1,6 +1,6 @@
 #define GLAD_GL_IMPLEMENTATION
 #include <glad/gl.h>
-#undef GLAD_GL_IMPLEMENTATION 
+#undef GLAD_GL_IMPLEMENTATION
 #include <GLFW/glfw3.h>
 #include "Application.h"
 #include "Transformation.h"
@@ -29,8 +29,8 @@
 #include "TransformComposite.h"
 #include "DynamicRotate.h"
 #include <glm/gtc/matrix_transform.hpp>
-#include "BackSideScene.h"  
-#include "SolarScene.h" 
+#include "BackSideScene.h"
+#include "SolarScene.h"
 #include "FourSpheresScene.h"
 #include "ForestScene.h"
 #include "TextureScene.h"
@@ -44,12 +44,16 @@
 #include "models/whiteboard.h"
 #include "models/monitor.h"
 #include "models/coinTexture.h"
+#include "models/camaro.h"
 #include "Texture.h"
 #include "LineMove.h"
+#include "BazierMove.h"
+#include "RoadScene.h"
 static const float MOUSE_SENSITIVITY = 0.003f;
-
+static const float FLASHLIGHT_BRIGHTNESS = 6.0f;
 static const std::size_t NIGHT_SCENE = 4;
-static const glm::vec3 FIREFLY_POSITION = glm::vec3(1.0f, 0.5f, 0.0f);
+static const float CAR_ANGLE = 0.0f;
+static const float CAR_SCALE = 0.1f;
 double Application::cursorX = 0.0;
 double Application::cursorY = 0.0;
 
@@ -95,7 +99,33 @@ void Application::key_callback(GLFWwindow* window, int key, int scancode, int ac
 	if (key == GLFW_KEY_O) { app->mode = 0; app->hasA = false; std::cout << "Rezim: oznaceni" << std::endl; }
 	if (key == GLFW_KEY_I) { app->mode = 1; app->hasA = false; std::cout << "Rezim: vkladani" << std::endl; }
 	if (key == GLFW_KEY_M) { app->mode = 2; app->hasA = false; std::cout << "Rezim: pohyb (klikni na 2 body)" << std::endl; }
+	if (key == GLFW_KEY_B) { app->mode = 3; app->bezierPoints.clear(); std::cout << "Rezim: auto na Bezierove krivce (klikej body 4, 7, 10 ..., pak Enter)" << std::endl; }
+	if (key == GLFW_KEY_P) { app->mode = 4; std::cout << "Rezim: posun bodu (klikni na ridici bod, pak na nove misto)" << std::endl; }
+	if (key == GLFW_KEY_ENTER && app->mode == 3)
+	{
+		int n = (int)app->bezierPoints.size();
+		if (n >= 4 && (n - 1) % 3 == 0)
+		{
+			app->placeBezierCar(app->bezierPoints);
+			app->bezierPoints.clear();
+		}
+		else
+			std::cout << "Potrebuji 4, 7, 10 ... bodu, mas " << n << std::endl;
+	}
+	if (key == GLFW_KEY_F)
+	{
+		app->flashlightOn = !app->flashlightOn;
+		glm::vec3 c;
+		if (app->flashlightOn) {
+			c = glm::vec3(FLASHLIGHT_BRIGHTNESS);
+		}
+		else {
+			c = glm::vec3(0.0f);;
+		}
+		app->flashlight->setDiffuse(c);
+		app->flashlight->setSpecular(c);
 
+	}
 	if (key >= GLFW_KEY_1 && key <= GLFW_KEY_9)
 		app->setScene(key - GLFW_KEY_1);
 	else if (key >= GLFW_KEY_KP_1 && key <= GLFW_KEY_KP_9)
@@ -110,7 +140,7 @@ void Application::window_size_callback(GLFWwindow* window, int width, int height
 	if (fbHeight == 0)
 		return;
 	glViewport(0, 0, fbWidth, fbHeight);
-
+	
 	Application* app = static_cast<Application*>(glfwGetWindowUserPointer(window));
 	if (app)
 		app->camera->setAspectRatio((float)fbWidth / (float)fbHeight);
@@ -176,7 +206,89 @@ void Application::handleClick(GLuint index, GLfloat depth, glm::vec3 pos)
 			hasA = false;
 		}
 	}
+	else if (mode == 3)
+	{
+		bezierPoints.push_back(pos);
+		printf("Bod %zu: [%f, %f, %f]\n", bezierPoints.size(), pos.x, pos.y, pos.z);
+	}
+	else if (mode == 4)
+	{
+		
+		for (size_t i = 0; i < controlIds.size(); i++)
+		{
+			if (index != 0 && index == (controlIds[i] & 0xFF))
+			{
+				selected = (int)i;
+				printf("Vybran bod %d\n", selected);
+				return;
+			}
+		}
+
+	
+		if (selected != -1 && curve != nullptr)
+		{
+			curvePoints[selected] = pos;
+			curve->setPoint(selected, pos);
+			selected = -1;
+			drawCurve();
+		}
+	}
 }
+
+
+void Application::placeBezierCar(const std::vector<glm::vec3>& points)
+{
+	std::vector<glm::vec3> p = points;
+	for (size_t k = 3; k + 1 < p.size(); k += 3)
+		//p[k+1] = 2·p[k] − p[k−1]. C1 
+		p[k + 1] = 2.0f * p[k] - p[k - 1];   
+
+	curve = new BazierMove(p, 0.4f, true);
+	curvePoints = p;
+	selected = -1;
+
+	TransformComposite* t = new TransformComposite();
+	t->add(curve);
+	t->add(new Rotate(CAR_ANGLE, glm::vec3(0.0f, 1.0f, 0.0f)));
+	t->add(new Scale(glm::vec3(CAR_SCALE)));
+	scenes[currentScene]->addObject(new DrawableObject(carModel, colorProgram, t));
+
+	drawCurve();
+}
+
+void Application::drawCurve()
+{
+	Scene* s = scenes[currentScene];
+
+
+	s->clearDecorations(0);
+	for (GLuint id : controlIds)
+		s->removeByID(id);
+	controlIds.clear();
+
+
+	int steps = 20 * curve->getSegmentCount();
+	for (int i = 0; i <= steps; i++)
+	{
+		glm::vec3 p = curve->getPoint(i / 20.0f);
+		TransformComposite* c = new TransformComposite();
+		c->add(new Translate(p));
+		c->add(new Scale(glm::vec3(0.05f)));
+		s->addDecoration(0, new DrawableObject(sphereModel, yellowProgram, c));
+	}
+
+
+	for (size_t i = 0; i < curvePoints.size(); i++)
+	{
+		TransformComposite* c = new TransformComposite();
+		c->add(new Translate(curvePoints[i]));
+		c->add(new Scale(glm::vec3(0.12f)));
+		DrawableObject* obj = new DrawableObject(sphereModel, yellowProgram, c);
+		s->addObject(obj);
+		controlIds.push_back(obj->getID());
+	}
+}
+
 void Application::button_callback(GLFWwindow* window, int button, int action, int mods)
 {
 	if (button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) return;
@@ -220,8 +332,8 @@ void Application::placeMovingCoin(glm::vec3 a, glm::vec3 b)
 	glm::vec3 lift = glm::vec3(0.0f, 0.018f, 0.0f);
 
 	TransformComposite* t = new TransformComposite();
-	t->add(new LineMove(a + lift, b + lift, 1.0f));     
-	t->add(new DynamicRotate(90.0f, glm::vec3(0.0f, 1.0f, 0.0f)));   
+	t->add(new LineMove(a + lift, b + lift, 1.0f));
+	t->add(new DynamicRotate(90.0f, glm::vec3(0.0f, 1.0f, 0.0f)));
 	t->add(new Scale(glm::vec3(0.3f)));
 	scenes[currentScene]->addObject(new DrawableObject(coinModel, textureProgram, t, nullptr, coinTex));
 }
@@ -251,8 +363,10 @@ void Application::initialization()
 
 	glfwSetWindowUserPointer(window, this);
 	glfwSetKeyCallback(window, key_callback);
+
 	glfwSetWindowSizeCallback(window, window_size_callback);
-	glfwSetFramebufferSizeCallback(window, window_size_callback); 
+	glfwSetFramebufferSizeCallback(window, window_size_callback);
+
 	glfwSetCursorPosCallback(window, cursor_callback);
 
 	if (!gladLoadGL((GLADloadfunc)glfwGetProcAddress))
@@ -275,6 +389,8 @@ void Application::initialization()
 
 void Application::createShaders()
 {
+
+
 	vertexShader = new Shader(GL_VERTEX_SHADER, "shaders/basic.vert");
 	colorVertexShader = new Shader(GL_VERTEX_SHADER, "shaders/color.vert");
 	clockVertexShader = new Shader(GL_VERTEX_SHADER, "shaders/clock.vert");
@@ -287,8 +403,8 @@ void Application::createShaders()
 	skyboxVertexShader = new Shader(GL_VERTEX_SHADER, "shaders/skybox.vert");
 	Shader* skyboxFragment = new Shader(GL_FRAGMENT_SHADER, "shaders/skybox.frag");
 	skyboxProgram = new ShaderProgram(skyboxVertexShader, skyboxFragment, camera);
+	Shader* multiLightFragment = new Shader(GL_FRAGMENT_SHADER, "shaders/multiLight.frag");
 
-	
 
 	Shader* green = new Shader(GL_FRAGMENT_SHADER, "shaders/green.frag");
 	Shader* yellow = new Shader(GL_FRAGMENT_SHADER, "shaders/yellow.frag");
@@ -316,17 +432,60 @@ void Application::createShaders()
 	phongColorProgram = new ShaderProgram(phongColorVertexShader, phongColorFragment, camera);
 	textureProgram = new ShaderProgram(textureVertexShader, textureFragment, camera);
 
-	fireflyLight = new Light(FIREFLY_POSITION);
-	greenProgram->setLight(fireflyLight);
-	brownProgram->setLight(fireflyLight);
-	treeProgram->setLight(fireflyLight);
 
 	sceneLight = new Light(glm::vec3(0.0f, 0.0f, 0.0f));
+
+
+
 	lambertProgram->setLight(sceneLight);
 	phongProgram->setLight(sceneLight);
 	blinnProgram->setLight(sceneLight);
 	phongColorProgram->setLight(sceneLight);
 	//sceneLight->setPosition(glm::vec3(3.0f, 0.0f, 0.0f));
+
+	multiLightProgram = new ShaderProgram(phongVertexShader, multiLightFragment, camera);
+	redLight = new Light(glm::vec3(2.0f, 0.0f, 2.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+	sunLight = new Light(Light::DIRECTIONAL, glm::vec3(0.0f), glm::vec3(-1.0f, -1.0f, -1.0f), glm::vec3(0.5f, 0.5f, 0.6f), glm::vec3(0.5f, 0.5f, 0.6f));
+	
+	spotLight = new Light(Light::SPOT, glm::vec3(0.0f, 0.0f, 3.0f), glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(1.0f), glm::vec3(1.0f));
+	spotLight->setCutoff(25.0f);
+
+	flashlight = new Light(Light::SPOT, glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(FLASHLIGHT_BRIGHTNESS), glm::vec3(FLASHLIGHT_BRIGHTNESS));
+	flashlight->setCutoff(15.0f);
+	flashlight->setCone(10.0f, 18.0f);
+
+	multiLightProgram->addLight(flashlight);
+
+
+	//multiLightProgram->addLight(spotLight);
+	//multiLightProgram->addLight(sunLight);
+	//multiLightProgram->addLight(sceneLight);
+	//multiLightProgram->addLight(redLight);
+
+	forestProgram = new ShaderProgram(phongVertexShader, multiLightFragment, camera);
+	moonLight = new Light(Light::DIRECTIONAL, glm::vec3(0.0f), glm::vec3(-0.3f, -1.0f, -0.2f), glm::vec3(0.15f, 0.18f, 0.35f), glm::vec3(0.1f, 0.1f, 0.2f));
+	forestProgram->addLight(moonLight);
+	forestProgram->addLight(flashlight);
+	treeProgram->addLight(moonLight);
+	treeProgram->addLight(flashlight);
+
+
+	Shader* multiLightInstVert = new Shader(GL_VERTEX_SHADER, "shaders/multiLightInstanced.vert");
+	forestInstProgram = new ShaderProgram(multiLightInstVert, multiLightFragment, camera);
+	forestInstProgram->addLight(moonLight);
+	forestInstProgram->addLight(flashlight);
+	for (int i = 0; i < 5;i++) {
+		float x = (rand() % 1200) / 100.0f - 6.0f;
+		float y = -0.4f + (rand() % 120) / 100.0f;
+		float z = (rand() % 1200) / 100.0f - 6.0f;
+		glm::vec3 color = glm::vec3(1.0f, 0.9f, 0.3f);
+		Light* l = new Light(glm::vec3(x, y, z), color * 3.0f, color * 3.0f);
+		forestProgram->addLight(l);
+		treeProgram->addLight(l);
+		forestInstProgram->addLight(l);
+		fireflyLights.push_back(l);
+
+	}
 }
 
 void Application::createModels()
@@ -345,8 +504,11 @@ void Application::createModels()
 	shrekModel = new Model(shrek, sizeof(shrek), false, true);
 	fionaModel = new Model(fiona, sizeof(fiona), false, true);
 	toiletModel = new Model(toilet, sizeof(toilet), false, true);
+	trackTex = new Texture("textures/track.png", 10);
+	grassTex = new Texture("textures/grass.png", 11);
 
 	skyboxModel = new Model(skycube, sizeof(skycube));
+
 	skybox = new Skybox(skyboxModel, skyboxProgram, camera, {
 	"skybox/cubemap/posx.jpg", "skybox/cubemap/negx.jpg",
 	"skybox/cubemap/posy.jpg", "skybox/cubemap/negy.jpg",
@@ -360,20 +522,24 @@ void Application::createModels()
 	monitorModel = new Model(monitor, sizeof(monitor), false, true);
 	coinModel = new Model(coinTexture, sizeof(coinTexture), false, true);
 	coinTex = new Texture("textures/coin.png", 7);
+	carModel = new Model(camaro, sizeof(camaro), true);
 
 	scenes.push_back(new FourSpheresScene(sphereModel, ambientProgram, loginModel, yellowProgram));
 	scenes.push_back(new FourSpheresScene(sphereModel, lambertProgram, loginModel, yellowProgram));
 	scenes.push_back(new FourSpheresScene(sphereModel, phongProgram, loginModel, yellowProgram));
 	scenes.push_back(new FourSpheresScene(sphereModel, blinnProgram, loginModel, yellowProgram));
-	scenes.push_back(new ForestScene(plainModel, treeModel, bushModel, clockMesh, moonModel, sphereModel, loginModel,
-		brownProgram, treeProgram, greenProgram, clockProgram, colorProgram, yellowProgram,
-		fireflyLight));
-	scenes.push_back(new SolarScene(sunModel, earthModel, moonModel, rocketModel,colorProgram, phongColorProgram, loginModel, yellowProgram));
+
+	forestScene = new ForestScene(plainModel, treeModel, bushModel, clockMesh, moonModel, sphereModel, loginModel, forestProgram, treeProgram, clockProgram, colorProgram, yellowProgram, coinModel, textureProgram, coinTex, fireflyLights, bushes, sizeof(bushes), forestInstProgram);
+	scenes.push_back(forestScene);
+
+	scenes.push_back(new SolarScene(sunModel, earthModel, moonModel, rocketModel, colorProgram, phongColorProgram, loginModel, yellowProgram));
+	
 	scenes.push_back(new BackSideScene(sphereModel, phongProgram, loginModel, yellowProgram));
-	scenes.push_back(new TextureScene(plainTextureModel, shrekModel, fionaModel, toiletModel,
-		textureProgram, loginModel, yellowProgram));
-	scenes.push_back(new ClassroomScene(eb408Model, doorModel, chairModel, tableModel, monitorModel,
-		whiteboardModel, textureProgram, loginModel, yellowProgram));
+
+	scenes.push_back(new RoadScene(plainTextureModel, textureProgram, trackTex, grassTex, treeModel, treeProgram, loginModel, yellowProgram));
+	//scenes.push_back(new TextureScene(plainTextureModel, shrekModel, fionaModel, toiletModel, textureProgram, loginModel, yellowProgram));
+	scenes.push_back(new ClassroomScene(eb408Model, doorModel, chairModel, tableModel, monitorModel, whiteboardModel, textureProgram, loginModel, yellowProgram));
+
 	setScene(0);
 }
 
@@ -382,7 +548,6 @@ void Application::createModels()
 void Application::run()
 {
 	double lastTime = glfwGetTime();
-
 	while (!glfwWindowShouldClose(window))
 	{
 		double now = glfwGetTime();
@@ -403,17 +568,29 @@ void Application::run()
 		float hrs = (lt.tm_hour % 12) + mins / 60.0f;
 		const float TWO_PI = glm::radians(360.0f);
 
+
+		flashlight->setPosition(camera->getEye());
+		flashlight->setDirection(camera->getTarget());
+		forestScene->updateFireflies();
+
+		if (currentScene == NIGHT_SCENE && forestScene->collectCoins(camera->getEye()))
+		{
+			std::string title = "ZPG - Penizky: " + std::to_string(forestScene->getCollected()) + "/" + std::to_string(forestScene->getTotalCoins());
+			glfwSetWindowTitle(window, title.c_str());
+			if (forestScene->getCollected() == forestScene->getTotalCoins())
+				std::cout << "Vyhral jsi! Sebral jsi vsechny penizky." << std::endl;
+		}
+
 		clockProgram->setShaderProgram();
 		clockProgram->setUniform("clockAngles",
 			glm::vec3(hrs / 12.0f * TWO_PI, mins / 60.0f * TWO_PI, sec / 60.0f * TWO_PI));
 
 		if (currentScene == NIGHT_SCENE)
-			glClearColor(0.01f, 0.01f, 0.05f, 1.0f);   
-		else
 			glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 		glStencilFunc(GL_ALWAYS, 0, 0xFF);
-		if (currentScene == 7 or currentScene == 8)   
+		if (currentScene == 7 or currentScene == 8)
 		{
 			skybox->draw();
 			glClear(GL_DEPTH_BUFFER_BIT);

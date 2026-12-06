@@ -172,6 +172,8 @@
     <ClCompile Include="Application.cpp" />
     <ClCompile Include="BackSideScene.cpp" />
     <ClCompile Include="ClassroomScene.cpp" />
+    <ClCompile Include="InstancedObject.cpp" />
+    <ClCompile Include="RoadScene.cpp" />
     <ClCompile Include="Skybox.cpp" />
     <ClCompile Include="Texture.cpp" />
     <ClCompile Include="TextureScene.cpp" />
@@ -191,12 +193,15 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Application.h" />
+    <ClInclude Include="BazierMove.h" />
     <ClInclude Include="Camera.h" />
     <ClInclude Include="ClassroomScene.h" />
     <ClInclude Include="ForestScene.h" />
     <ClInclude Include="FourSpheresScene.h" />
+    <ClInclude Include="InstancedObject.h" />
     <ClInclude Include="LineMove.h" />
     <ClInclude Include="Material.h" />
+    <ClInclude Include="RoadScene.h" />
     <ClInclude Include="Skybox.h" />
     <ClInclude Include="SolarScene.h" />
     <ClInclude Include="DrawableObject.h" />
@@ -235,6 +240,9 @@
     <None Include="shaders\green.frag" />
     <None Include="shaders\lambert.frag" />
     <None Include="shaders\lambert.vert" />
+    <None Include="shaders\multiLight.frag" />
+    <None Include="shaders\multiLight.vert" />
+    <None Include="shaders\multiLightInstanced.vert" />
     <None Include="shaders\phong.frag" />
     <None Include="shaders\phong.vert" />
     <None Include="shaders\phongColor.frag" />

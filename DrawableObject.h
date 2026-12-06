@@ -9,11 +9,11 @@ class Texture;
 class DrawableObject
 {
 public:
-	
-	DrawableObject(Model* model, ShaderProgram* shaderProgram, Transformation* transformation, Material* material = nullptr, Texture* texture = nullptr);
-	~DrawableObject();
 
-	void draw();
+	DrawableObject(Model* model, ShaderProgram* shaderProgram, Transformation* transformation, Material* material = nullptr, Texture* texture = nullptr);
+	virtual ~DrawableObject();
+
+	virtual void draw();
 	void setID(int newID) { id = newID; }
 	int getID() const { return id; }
 

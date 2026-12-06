@@ -1,0 +1,88 @@
+ZPG - PROJEKT: POPIS ZPRACOVANÝCH TÉMAT
+Jakub Knapek (KNA0060)
+
+
+
+ZPRACOVANÁ TÉMATA
+
+
+1. Phongův osvětlovací model
+
+Osvětlení se počítá ve fragment shaderu jako součet ambientní, difuzní
+a spekulární složky. Používám ho ve scéně se čtyřmi koulemi (phong.frag)
+a v lese (multiLight.frag). Pro porovnání mám i scény s ambientním,
+Lambertovým a Blinn-Phongovým osvětlením.
+
+2. Modelovací transformace
+
+Třídy Translate, Rotate a Scale vracejí matici 4x4. Používám je v každé
+scéně pro umístění objektů (koule, stromy, židle, auto).
+
+3. Zobrazovací transformace
+
+Třída Camera počítá pohledovou matici funkcí lookAt. Kamera se ve všech
+scénách ovládá klávesami W, A, S, D a myší.
+
+4. Projekční transformace
+
+Kamera počítá perspektivní matici perspective(fov, aspect, near, far).
+Při změně velikosti okna se přepočítá poměr stran a nastaví glViewport.
+
+5. Skládání transformací
+
+Návrhový vzor Composite (TransformComposite) násobí matice v pořadí
+přidání. Příkladem je sluneční soustava, kde Země obíhá Slunce a Měsíc
+obíhá Zemi (DynamicRotate).
+
+6. Afinní a projektivní prostor
+
+Body mají homogenní souřadnice vec4(pozice, 1.0), směry w = 0. Ve vertex
+shaderu se pozice násobí maticemi modelu, pohledu a projekce.
+
+7. Textury (UV souřadnice, mapování)
+
+Třída Texture načítá obrázky (track.png, grass.png, coin.png a další)
+a shader používá UV souřadnice. Textury jsou na silnici, v učebně
+a na mincích v lese.
+
+8. Základní typy světel (více světel, bodové, směrové, reflektor)
+
+Světla jsou pole struktur ve fragment shaderu a typ určuje položka type.
+V lese je měsíc směrové světlo, světlušky jsou bodová světla a baterka
+je reflektor.
+
+9. Reflektor (baterka)
+
+Je to světlo typu spot v lese, které se každý snímek přesune na pozici
+a směr kamery. Kužel je dán vnitřním a vnějším úhlem a okraj se plynule
+ztlumí.
+
+10. Materiál
+
+Třída Material drží ambientní, difuzní a spekulární barvu a shininess
+a posílá je do shaderu jako uniformy. Vidět je to na čtyřech koulích,
+každá má jiný materiál.
+
+11. Více shader programů
+
+Mám víc kombinací vertex a fragment shaderu (ambient, Lambert, Phong,
+Blinn, multiLight, instancovaný, texturový, barevný, strom, hodiny,
+skybox). Každý objekt dostane program, který potřebuje.
+
+12. Identifikace objektů (picking)
+
+Při kreslení zapisuji ID objektu do stencil bufferu a po kliknutí ho čtu
+přes glReadPixels. Využívám to při kliknutí na objekty ve scéně.
+
+13. Unproject
+
+Po kliknutí přečtu i hloubku z Z-bufferu a funkcí glm::unProject spočítám
+pozici ve světě. Používám to pro umístění bodů Bézierovy křivky myší.
+
+
+14. Instancing
+
+V lese je 1000 keřů nakreslených jedním voláním glDrawArraysInstanced.
+Mám jedno VAO, dvě VBO (tvar a pozice) a glVertexAttribDivisor.
+
+

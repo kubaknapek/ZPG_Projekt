@@ -8,7 +8,7 @@
 #include <glm/mat3x3.hpp>
 #include <glm/mat4x4.hpp>
 #include "Shader.h"
-
+#include <vector>
 class Camera;  
 class Light;
 
@@ -26,7 +26,8 @@ public:
 
 	void setLight(Light* light);
 	void updateLight();
-
+	void addLight(Light* light);
+	void setUniform(const char* name, const glm::vec4& value);
 	void setUniform(const char* name, int value);
 	void setUniform(const char* name, float value);
 	void setUniform(const char* name, const glm::vec3& value);
@@ -42,4 +43,5 @@ private:
 	Camera* camera;
 	std::set<std::string> warned;
 	Light* light = nullptr;
+	std::vector<Light*> lights;
 };

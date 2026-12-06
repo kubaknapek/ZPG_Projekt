@@ -13,11 +13,13 @@ void main(void)
 {
     vec3 lightDir = lightPosition - worldPosition;
     vec3 norm = normalize(worldNormal);
+   // vec3 lightColor = vec3(1.0, 0.0, 0.0); 
 
     float dotProduct = max(dot(normalize(lightDir), norm), 0.0);
 
-    vec3 diffuse = dotProduct * materialDiffuse;
+    vec3 diffuse = dotProduct  * materialDiffuse;
     vec3 ambient = materialAmbient;
 
+    //I_diffuse = I_d · r_d · max(0, n̂ · l̂)
     fragColor = vec4(ambient + diffuse, 1.0);
 }

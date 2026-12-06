@@ -13,7 +13,6 @@ public:
 	Skybox(Model* model, ShaderProgram* shaderProgram, Camera* camera,
 		const std::vector<std::string>& faces, GLuint unit = 4);
 	~Skybox();
-
 	void draw();
 
 private:

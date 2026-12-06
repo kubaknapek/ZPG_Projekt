@@ -11,10 +11,13 @@ out vec3 worldNormal;
 
 void main(void)
 {
-  
     vec4 pos = modelMatrix * vec4(position, 1.0);
     worldPosition = pos.xyz / pos.w;
+
+    //N = (M⁻¹)ᵀ 
     mat3 normalMatrix = mat3(transpose(inverse(modelMatrix)));
+
     worldNormal = normalize(normalMatrix * normal);
+
     gl_Position = (projectionMatrix * viewMatrix * modelMatrix) * vec4(position, 1.0);
 }

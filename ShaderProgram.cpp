@@ -63,7 +63,7 @@ GLint ShaderProgram::getUniformLocation(const char* name)
 	}
 	return location;
 }
-
+// int (type ...) 
 void ShaderProgram::setUniform(const char* name, int value)
 {
 	GLint location = getUniformLocation(name);
@@ -71,7 +71,7 @@ void ShaderProgram::setUniform(const char* name, int value)
 		return;
 	glUniform1i(location, value);
 }
-
+//float(shiness, cutoff .. )
 void ShaderProgram::setUniform(const char* name, float value)
 {
 	GLint location = getUniformLocation(name);
@@ -79,7 +79,7 @@ void ShaderProgram::setUniform(const char* name, float value)
 		return;
 	glUniform1f(location, value);
 }
-
+// vec3 (Material)
 void ShaderProgram::setUniform(const char* name, const glm::vec3& value)
 {
 	GLint location = getUniformLocation(name);
@@ -87,6 +87,7 @@ void ShaderProgram::setUniform(const char* name, const glm::vec3& value)
 		return;
 	glUniform3f(location, value.x, value.y, value.z);
 }
+// mat4 (matrix)
 void ShaderProgram::setUniform(const char* name, const glm::mat4& value)
 {
 	GLint location = getUniformLocation(name);
@@ -103,8 +104,38 @@ void ShaderProgram::setLight(Light* l)
 
 void ShaderProgram::updateLight()
 {
-	if (!light)
-		return;
 	setShaderProgram();
-	setUniform("lightPosition", light->getPosition());
+
+	if (light)
+		setUniform("lightPosition", light->getPosition());
+
+	if (lights.empty())
+		return;
+
+	setUniform("numberOfLights", (int)lights.size());
+	for (std::size_t i = 0; i < lights.size(); i++)
+	{
+		std::string base = "lights[" + std::to_string(i) + "]";
+		setUniform((base + ".position").c_str(), glm::vec4(lights[i]->getPosition(), 1.0f));
+		setUniform((base + ".diffuse").c_str(), glm::vec4(lights[i]->getDiffuse(), 1.0f));
+		setUniform((base + ".specular").c_str(), glm::vec4(lights[i]->getSpecular(), 1.0f));
+		setUniform((base + ".direction").c_str(), lights[i]->getDirection());
+		setUniform((base + ".type").c_str(), (int)lights[i]->getType());
+		setUniform((base + ".cutoff").c_str(), lights[i]->getCutoff());
+		setUniform((base + ".innerCutoff").c_str(), lights[i]->getInnerCutoff());	
+	}
+}
+// vec4 (diffuse, specular )
+void ShaderProgram::setUniform(const char* name, const glm::vec4& value)
+{
+	GLint location = getUniformLocation(name);
+	if (location == -1)
+		return;
+	glUniform4f(location, value.x, value.y, value.z, value.w);
+}
+
+void ShaderProgram::addLight(Light* l)
+{
+	lights.push_back(l);
+	l->addObserver(this);
 }

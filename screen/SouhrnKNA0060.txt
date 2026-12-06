@@ -1,8 +1,0 @@
-1a. Splněno: Každý objekt dostane při přidání do scény své unikátní ID (čítač nextID v Scene::addObject)
-1b. Splněno: Před kreslením objektu zapisuju jeho ID do stencil bufferu. Po kliknutí myší ho přečtu přes glReadPixels a poznám, na co jsem klikl.
-2a. Splněno: Z depth bufferu přečtu hloubku a pomocí glm::unProject spočítám světové souřadnice místa, kam jsem klikl.
-2b. Splněno: Na vypočítaný bod se vloží model mince. Vkládání zapnu klávesou I.
-3a. Splněno: Klávesou M zadám myší dva body a mince mezi nimi jezdí podle parametricke rovnice
-3b. Splněno: Klávesou O kliknu na minci a ta se smaže.
-3c. Splněno: Mezi vkládáním, pohybem a označováním přepínám klávesami I, M, O.
-3d. Splněno: Funguje ve scéně s učebnou EB408.

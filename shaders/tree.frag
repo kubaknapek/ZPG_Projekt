@@ -1,35 +1,74 @@
 #version 330 core
+#define MAX_LIGHTS 16
+
 in vec3 worldPosition;
 in vec3 worldNormal;
+in vec3 cameraPosition;
 in vec3 vertexColor;
 
 out vec4 fragColor;
 
-
-uniform vec3 lightPosition;
-
-float attenuation(float d, float c, float l, float q)
+struct light
 {
- 
-  
-    float att = 1.0 / (c + l * d + q * d * d);
-    return clamp(att, 0.0, 1.0);
-}
+    vec4 position;
+    vec4 diffuse;
+    vec4 specular;
+    vec3 direction;
+    int type;           
+    float cutoff;        
+    float innerCutoff;   
+};
+
+uniform light lights[MAX_LIGHTS];
+uniform int numberOfLights = 0;
+
+const float shininess = 8.0;
+const vec3 specularStrength = vec3(0.05);
 
 void main(void)
 {
-    vec3 baseColor = vertexColor;             
-    vec3 lightColor = vec3(1.0, 0.85, 0.3) * 3.0;  
-
-    vec3 lightDir = normalize(lightPosition - worldPosition);
     vec3 norm = normalize(worldNormal);
+    vec3 viewDir = normalize(cameraPosition - worldPosition);
 
-    float dotProduct = max(dot(lightDir, norm), 0.0);
-    vec3 diffuse = dotProduct * baseColor * lightColor;
-    vec3 ambient = 0.03 * baseColor;              
+    vec3 result = 0.03 * vertexColor;
 
-    float dist = length(lightPosition - worldPosition);
-    float att = attenuation(dist, 1.0, 0.7, 1.8);     
+    for (int i = 0; i < min(numberOfLights, MAX_LIGHTS); i++)
+    {
+        vec3 lightDir;
+        float attenuation = 1.0;
 
-    fragColor = vec4(ambient + att * diffuse, 1.0);
+        if (lights[i].type == 1)                      
+        {
+            lightDir = normalize(-lights[i].direction);
+        }
+        else                                        
+        {
+            vec3 lightVec = lights[i].position.xyz - worldPosition;
+            float dist = length(lightVec);
+            lightDir = lightVec / dist;
+            attenuation = 1.0 / (1.0 + 0.22 * dist + 0.20 * dist * dist);
+
+            if (lights[i].type == 2)                 
+            {
+                float dotLF = dot(lightDir, normalize(-lights[i].direction));
+                float intens = clamp((dotLF - lights[i].cutoff) / (lights[i].innerCutoff - lights[i].cutoff), 0.0, 1.0);
+                if (intens <= 0.0)
+                    continue;
+                attenuation *= intens;
+            }
+        }
+
+        float diff = max(dot(norm, lightDir), 0.0);
+        vec3 diffuse = diff * lights[i].diffuse.rgb * vertexColor;
+
+        vec3 reflectDir = reflect(-lightDir, norm);
+        float spec = pow(max(dot(viewDir, reflectDir), 0.0), shininess);
+        vec3 specular = spec * lights[i].specular.rgb * specularStrength;
+        if (diff == 0.0)
+            specular = vec3(0.0);
+
+        result += attenuation * (diffuse + specular);
+    }
+
+    fragColor = vec4(result, 1.0);
 }

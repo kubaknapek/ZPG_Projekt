@@ -11,7 +11,9 @@
 #include "Light.h"
 class Skybox;
 class Texture;
-
+class ForestScene;
+class ForestScene;
+class BazierMove;
 
 
 class Application
@@ -87,8 +89,7 @@ private:
 	double lastX;
 	double lastY;
 
-	Light* fireflyLight = nullptr;
-	Light* sceneLight = nullptr;
+
 
 	Shader* textureVertexShader;
 	ShaderProgram* textureProgram;
@@ -113,4 +114,32 @@ private:
 	void placeMovingCoin(glm::vec3 a, glm::vec3 b);
 	Texture* coinTex;
 
+	ShaderProgram* multiLightProgram = nullptr;
+	Light* redLight = nullptr;
+	Light* sunLight = nullptr;
+	Light* spotLight = nullptr;
+	Light* flashlight = nullptr;
+	Light* sceneLight = nullptr;
+	std::vector<Light*> fireflyLights;
+	bool flashlightOn = true;
+	ShaderProgram* forestProgram = nullptr;
+	Light* moonLight = nullptr;
+	ForestScene* forestScene = nullptr;
+
+	std::vector<glm::vec3> bezierPoints;
+	void placeBezierCar(const std::vector<glm::vec3>& points);
+
+	BazierMove* curve = nullptr;
+	std::vector<glm::vec3> curvePoints;
+	std::vector<GLuint> controlIds;
+	std::vector<GLuint> dotIds;
+	int selected = -1;
+	void drawCurve();
+
+	Texture* trackTex = nullptr;
+	Texture* grassTex = nullptr;
+	Model* carModel = nullptr;
+
+
+	ShaderProgram* forestInstProgram = nullptr;
 };

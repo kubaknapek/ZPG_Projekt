@@ -36,6 +36,5 @@ TextureScene::TextureScene(Model* plainTextureModel, Model* shrekModel, Model* f
 	toiletT->add(new Translate(glm::vec3(0.0f, -1.0f, -1.5f)));
 	toiletT->add(new Scale(glm::vec3(0.25f)));
 	addObject(new DrawableObject(toiletModel, textureProgram, toiletT, nullptr, toiletTexture));
-
 	addSignature(loginModel, yellowProgram);
 }

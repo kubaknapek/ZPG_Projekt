@@ -55,7 +55,6 @@ void Camera::rotate(float dFi, float dAlpha)
 	const float alphaMax = glm::radians(179.0f);
 	if (alpha < alphaMin) alpha = alphaMin;
 	if (alpha > alphaMax) alpha = alphaMax;
-
 	updateTarget();
 	notify();
 }

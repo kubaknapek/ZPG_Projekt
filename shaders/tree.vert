@@ -9,6 +9,7 @@ uniform mat4 projectionMatrix = mat4(1.0);
 out vec3 worldPosition;
 out vec3 worldNormal;
 out vec3 vertexColor;
+out vec3 cameraPosition;
 
 void main()
 {
@@ -23,6 +24,8 @@ void main()
 
     mat3 normalMatrix = transpose(inverse(mat3(modelMatrix)));
     worldNormal = normalize(normalMatrix * normal);
+
+    cameraPosition = vec3(inverse(viewMatrix)*vec4(0.0,0.0,0.0,1.0));
 
     gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
 }

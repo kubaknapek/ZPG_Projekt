@@ -81,6 +81,12 @@
     <ClCompile Include="Material.cpp">
       <Filter>Zdrojové soubory</Filter>
     </ClCompile>
+    <ClCompile Include="RoadScene.cpp">
+      <Filter>Zdrojové soubory</Filter>
+    </ClCompile>
+    <ClCompile Include="InstancedObject.cpp">
+      <Filter>Zdrojové soubory</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="tree.h">
@@ -179,6 +185,15 @@
     <ClInclude Include="LineMove.h">
       <Filter>Hlavičkové soubory\ScenesH</Filter>
     </ClInclude>
+    <ClInclude Include="BazierMove.h">
+      <Filter>Hlavičkové soubory</Filter>
+    </ClInclude>
+    <ClInclude Include="RoadScene.h">
+      <Filter>Hlavičkové soubory</Filter>
+    </ClInclude>
+    <ClInclude Include="InstancedObject.h">
+      <Filter>Hlavičkové soubory</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="shaders\ambient.frag">
@@ -242,5 +257,14 @@
     <None Include="shaders\skybox.vert" />
     <None Include="shaders\texture.frag" />
     <None Include="shaders\texture.vert" />
+    <None Include="shaders\multiLight.frag">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\multiLight.vert">
+      <Filter>shaders</Filter>
+    </None>
+    <None Include="shaders\multiLightInstanced.vert">
+      <Filter>shaders</Filter>
+    </None>
   </ItemGroup>
 </Project>
